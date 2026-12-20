@@ -1,3 +1,110 @@
+# PDF ↔ DOCX Converter — `pdf_docx_converter.py`
+
+Converts documents **PDF → DOCX** and **DOCX → PDF**. Same principle as the
+metadata cleaner: the browser is the interface, a local web server on the Python
+standard library. Works on **Windows** and **Linux (including ALT Linux)**.
+
+> Difference from the metadata cleaner: a PDF cannot be assembled/disassembled
+> with the Python standard library alone — an external engine is required. The
+> program finds an available engine itself and uses it.
+
+---
+
+## Conversion engines (in priority order)
+
+| Engine | PDF → DOCX | DOCX → PDF | Installation |
+|---|---|---|---|
+| **Microsoft Word** (Windows) | ✅ automatically | ✅ automatically | Installed Microsoft Office — nothing else needed |
+| **LibreOffice** (headless) | ✅ | ✅ | ALT Linux: `apt-get install LibreOffice` (often already installed). Windows: portable from [libreoffice.org](https://www.libreoffice.org/download/download/) |
+| **pdf2docx** (pip) | ✅ fallback | ❌ | `pip3 install --user pdf2docx` |
+
+Priority: on **Windows — Microsoft Word**, on **Linux — LibreOffice**. If neither
+is available, `pdf2docx` is used for PDF → DOCX; DOCX → PDF without Word/LibreOffice
+is not possible (the program will tell you).
+
+The program **detects** what is available. You can check with:
+
+```bash
+python3 pdf_docx_converter.py --check
+```
+
+---
+
+## Run
+
+### Windows
+
+Double-click **`pdf_docx_converter.bat`** — the browser will open. Or:
+
+```bat
+python pdf_docx_converter.py
+```
+
+### ALT Linux / Linux
+
+```bash
+chmod +x pdf_docx_converter.sh
+./pdf_docx_converter.sh
+# or
+python3 pdf_docx_converter.py
+```
+
+Console mode (no browser):
+
+```bash
+python3 pdf_docx_converter.py "Report.pdf"              # PDF → DOCX next to the file
+python3 pdf_docx_converter.py "Contract.docx"           # DOCX → PDF next to the file
+python3 pdf_docx_converter.py a.pdf b.docx --outdir /tmp/out
+```
+
+---
+
+## Interface
+
+* Drag **PDF** and/or **DOCX** files (or a folder) into the window, or select
+  them via the buttons.
+* The direction is determined **automatically**: `.pdf` → `.docx`, `.docx` → `.pdf`.
+* Click **"Convert and download"** — you get a file (if one) or a
+  `converted.zip` archive (if several).
+* **Originals are not modified** — you download a copy of the result.
+* At the top you can see which engines were found (green/red dot) and what to
+  install if none are available.
+
+Nothing is sent to the internet: the server listens only on `127.0.0.1`, requests
+are protected by a random token. The **"Shut down"** button stops the server.
+
+---
+
+## Command-line parameters
+
+| Parameter | Meaning |
+|---|---|
+| `paths` | PDF/DOCX files to convert |
+| `--outdir FOLDER` | where to put the result (default: next to the source) |
+| `--check` | show which engines were found, and exit |
+| `--web` | open the web interface (default) |
+| `--version` | program version |
+
+Exit codes: `0` — success, `1` — there were errors.
+
+---
+
+## Notes and limitations
+
+* **PDF → DOCX** — the result is editable, but complex layout (tables, columns,
+  images) is not transferred perfectly; this is a limitation of all converters.
+  Microsoft Word and LibreOffice give the best quality.
+* **DOCX → PDF** on Windows is done via Microsoft Word, on Linux — via
+  LibreOffice. Without one of them DOCX → PDF is impossible.
+* On Windows Word must be closed (the program launches it in hidden mode
+  and terminates it after conversion). On first launch, conversion may take
+  a few seconds.
+* LibreOffice runs in a separate profile, so parallel runs
+  do not conflict.
+* Original files are not modified in either web or console mode.
+
+---
+
 # Конвертер PDF ↔ DOCX — `pdf_docx_converter.py`
 
 Переводит документы **PDF → DOCX** и **DOCX → PDF**. Тот же принцип, что и у
