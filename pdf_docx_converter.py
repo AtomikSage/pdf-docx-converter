@@ -27,7 +27,20 @@ PDF средствами одной лишь стандартной библио
 
 from __future__ import annotations
 
+import ctypes
+
+
+def _hide_console() -> None:
+    """На Windows прячет консольное окно — утилита живёт в браузере."""
+    if sys.platform.startswith("win"):
+        try:
+            ctypes.windll.user32.ShowWindow(ctypes.windll.kernel32.GetConsoleWindow(), 0)
+        except Exception:
+            pass
+
+
 import argparse
+import time
 import json
 import os
 import shutil
@@ -318,31 +331,37 @@ WEB_HTML = r"""<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Конвертер PDF ↔ DOCX</title>
 <style>
-:root{--accent:#7c3aed;--bg:#f5f3ff;--card:#ffffff;--line:#e5e7eb;--text:#1e1b4b;--muted:#6b7280;--ok:#16a34a;--err:#dc2626}
+:root{--accent:#388bfd;--bg:#0d1117;--card:rgba(22,27,34,.92);--line:#30363d;--text:#e6edf3;--muted:#8b949e;--ok:#3fb950;--err:#f85149}
 *{box-sizing:border-box}
-body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.45}
-header{background:linear-gradient(135deg,#4c1d95,#7c3aed);color:#fff;padding:18px 22px}
-header h1{margin:0 0 4px;font-size:20px}
-header p{margin:0;opacity:.9;font-size:13px}
-main{max-width:900px;margin:18px auto;padding:0 14px 60px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:14px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
-.card h2{margin:0 0 10px;font-size:15px}
+body{margin:0;font-family:'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;background:radial-gradient(1200px 600px at 20% 10%,#1b2a4a 0%,#0d1117 55%);color:var(--text);line-height:1.45;min-height:100vh}
+header{background:linear-gradient(135deg,#0d1117,#161b22);border-bottom:1px solid var(--line);color:#fff;padding:18px 22px}
+header h1{margin:0 0 4px;font-size:20px;color:#79c0ff}
+header p{margin:0;font-size:13px;color:var(--muted)}
+main{max-width:960px;margin:18px auto;padding:0 14px 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:14px;box-shadow:0 10px 30px rgba(0,0,0,.45);backdrop-filter:blur(8px)}
+.card h2{margin:0 0 10px;font-size:15px;color:#79c0ff}
+label.chk{display:flex;align-items:center;gap:8px;font-size:13.5px;padding:3px 0;cursor:pointer;color:var(--text)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:2px 14px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
-button{border:1px solid var(--line);background:#fafafa;border-radius:7px;padding:8px 13px;font-size:13.5px;cursor:pointer}
-button:hover{background:#f3f4f6}
-button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
-button.primary:hover{background:#6d28d9}
+input[type=text]{flex:1;min-width:240px;padding:9px 10px;border:1px solid var(--line);border-radius:7px;font-size:13.5px;background:#0d1117;color:var(--text)}
+input[type=text]:focus{outline:none;border-color:var(--accent)}
+input[type=checkbox]{accent-color:#1f6feb;width:15px;height:15px}
+button{border:1px solid var(--line);background:#21262d;color:#c9d1d9;border-radius:7px;padding:8px 13px;font-size:13.5px;cursor:pointer;transition:.15s}
+button:hover{background:#30363d}
+button.primary{background:linear-gradient(135deg,#1f6feb,#388bfd);border:none;color:#fff;font-weight:600}
+button.primary:hover{background:linear-gradient(135deg,#388bfd,#58a6ff)}
 button:disabled{opacity:.5;cursor:not-allowed}
 #dropzone{border:2px dashed var(--line);border-radius:10px;padding:22px;text-align:center;color:var(--muted);font-size:14px;transition:.15s}
-#dropzone.over{border-color:var(--accent);background:#ede9fe}
+#dropzone.over{border-color:var(--accent);background:rgba(31,111,235,.12)}
 #file-list{margin-top:10px;font-size:13px}
 .file-row{padding:3px 0;border-bottom:1px dotted var(--line)}
 .status{font-size:13px;margin-bottom:4px}
 .status .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:middle}
 .dot.ok{background:var(--ok)}.dot.no{background:var(--err)}
 .hint{color:var(--muted);font-size:12.5px;margin:8px 0 0}
-pre#log{background:#1e1b4b;color:#e5e7eb;border-radius:8px;padding:12px;font-size:12.5px;max-height:300px;overflow:auto;white-space:pre-wrap;word-break:break-word}
+pre#log{background:#010409;border:1px solid var(--line);color:#7ee787;font-family:Consolas,monospace;border-radius:8px;padding:12px;font-size:12.5px;max-height:320px;overflow:auto;white-space:pre-wrap;word-break:break-word}
 .footer{display:flex;justify-content:flex-end;margin-top:10px}
+a{color:#58a6ff}
 </style>
 </head>
 <body>
@@ -545,6 +564,7 @@ $('btn-shutdown').onclick = async () => {
   try { await api('/api/shutdown'); } catch(e) {}
   log('Сервер остановлен. Вкладку можно закрыть.');
 };
+setInterval(() => { try { fetch('/api/heartbeat'); } catch(e) {} }, 3000);
 </script>
 </body>
 </html>
@@ -552,6 +572,7 @@ $('btn-shutdown').onclick = async () => {
 
 
 def run_web_gui(args=None) -> int:
+    _hide_console()
     import http.server
     import io
     import secrets
@@ -600,6 +621,9 @@ def run_web_gui(args=None) -> int:
             path = urllib.parse.urlparse(self.path).path
             if path in ("/", "/index.html"):
                 self._send(200, WEB_HTML.encode("utf-8"), "text/html; charset=utf-8")
+            elif path == "/api/heartbeat":
+                state["beat"] = time.time()
+                self._json({"ok": True})
             else:
                 self._json({"error": "not found"}, 404)
 
@@ -743,6 +767,18 @@ def run_web_gui(args=None) -> int:
     if not opened:
         print("Не удалось открыть браузер автоматически — скопируйте адрес в браузер вручную.")
     print("Для завершения закройте вкладку и нажмите Ctrl+C, либо нажмите «Завершить» в интерфейсе.")
+    # heartbeat: пока открыта вкладка, браузер стучится каждые 3 сек;
+    # нет стука 15 сек — выключаемся сами
+    state = {"beat": time.time()}
+
+    def _watchdog():
+        while True:
+            time.sleep(3)
+            if time.time() - state["beat"] > 15:
+                os._exit(0)
+
+    threading.Thread(target=_watchdog, daemon=True).start()
+
 
     try:
         server.serve_forever()
